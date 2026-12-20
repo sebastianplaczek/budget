@@ -9,6 +9,7 @@ from src.database import get_db
 from src.models.category import Category
 from src.schemas.category import CategoryCreate, CategoryUpdate, Category as CategorySchema
 from src.models.expense import Expense
+from src.auth import get_current_user_dependency
 
 # Set up templates
 templates = Jinja2Templates(directory="templates")
@@ -20,7 +21,7 @@ router = APIRouter(
 
 
 @router.post("/", response_model=CategorySchema, status_code=status.HTTP_201_CREATED)
-async def create_category(category: CategoryCreate, db: AsyncSession = Depends(get_db)):
+async def create_category(category: CategoryCreate, db: AsyncSession = Depends(get_db), user: bool = Depends(get_current_user_dependency)):
     """Create a new category."""
     db_category = Category(**category.dict())
     db.add(db_category)
@@ -30,7 +31,7 @@ async def create_category(category: CategoryCreate, db: AsyncSession = Depends(g
 
 
 @router.get("/", response_model=List[CategorySchema])
-async def get_categories(skip: int = 0, limit: int = 100, db: AsyncSession = Depends(get_db)):
+async def get_categories(skip: int = 0, limit: int = 100, db: AsyncSession = Depends(get_db), user: bool = Depends(get_current_user_dependency)):
     """Get list of categories."""
     stmt = select(Category).offset(skip).limit(limit)
     result = await db.execute(stmt)
@@ -39,7 +40,7 @@ async def get_categories(skip: int = 0, limit: int = 100, db: AsyncSession = Dep
 
 
 @router.get("/{category_id}", response_model=CategorySchema)
-async def get_category(category_id: int, db: AsyncSession = Depends(get_db)):
+async def get_category(category_id: int, db: AsyncSession = Depends(get_db), user: bool = Depends(get_current_user_dependency)):
     """Get a specific category by ID."""
     stmt = select(Category).where(Category.id == category_id)
     result = await db.execute(stmt)
@@ -52,7 +53,7 @@ async def get_category(category_id: int, db: AsyncSession = Depends(get_db)):
 
 
 @router.put("/{category_id}", response_model=CategorySchema)
-async def update_category(category_id: int, category_update: CategoryUpdate, db: AsyncSession = Depends(get_db)):
+async def update_category(category_id: int, category_update: CategoryUpdate, db: AsyncSession = Depends(get_db), user: bool = Depends(get_current_user_dependency)):
     """Update an existing category."""
     # First, find the category
     stmt = select(Category).where(Category.id == category_id)
@@ -73,7 +74,7 @@ async def update_category(category_id: int, category_update: CategoryUpdate, db:
 
 
 @router.delete("/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_category(category_id: int, db: AsyncSession = Depends(get_db)):
+async def delete_category(category_id: int, db: AsyncSession = Depends(get_db), user: bool = Depends(get_current_user_dependency)):
     """Delete a category if it's not used by any expenses."""
     # First, check if category exists
     stmt = select(Category).where(Category.id == category_id)

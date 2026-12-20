@@ -8,6 +8,7 @@ from src.models.expense import Expense
 from src.models.category import Category
 from sqlalchemy.future import select
 from datetime import date
+from src.auth import get_current_user_dependency
 
 router = APIRouter(tags=["pages"])
 
@@ -16,7 +17,7 @@ templates = Jinja2Templates(directory="templates")
 
 
 @router.get("/dashboard", response_class=HTMLResponse)
-async def dashboard_page(request: Request, db: AsyncSession = Depends(get_db)):
+async def dashboard_page(request: Request, db: AsyncSession = Depends(get_db), user: bool = get_current_user_dependency):
     """Render the main dashboard page with expense form and analytics charts."""
     # Get categories for the form
     result = await db.execute(select(Category))
