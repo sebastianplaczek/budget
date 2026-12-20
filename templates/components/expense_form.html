@@ -1,0 +1,184 @@
+<form id="expense-form" 
+      hx-post="/expenses/create-htmx" 
+      hx-target="#recent-expenses" 
+      hx-swap="afterbegin" 
+      hx-reset="true"
+      hx-indicator="#loading-spinner">
+  <!-- Loading spinner -->
+  <div id="loading-spinner" class="htmx-indicator flex justify-center my-2">
+    <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-500"></div>
+  </div>
+  
+  <!-- Success/Error messages -->
+  <div id="form-messages" class="mb-4 hidden"></div>
+  
+  <div class="mb-4">
+    <label for="amount" class="block text-gray-700 font-medium mb-2">Kwota *</label>
+    <input type="number" 
+           step="0.01" 
+           id="amount" 
+           name="amount" 
+           required
+           min="0.01"
+           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+    <div id="amount-error" class="text-red-500 text-sm mt-1 hidden"></div>
+  </div>
+  
+  <div class="mb-4">
+    <label for="category_id" class="block text-gray-700 font-medium mb-2">Kategoria *</label>
+    <select id="category_id" 
+            name="category_id" 
+            required
+            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+      <option value="">-- Wybierz kategorię --</option>
+      {% for category in categories %}
+      <option value="{{ category.id }}">{{ category.name }}</option>
+      {% endfor %}
+    </select>
+    <div id="category-error" class="text-red-500 text-sm mt-1 hidden"></div>
+  </div>
+  
+  <div class="mb-4">
+    <label for="date" class="block text-gray-700 font-medium mb-2">Data *</label>
+    <input type="date" 
+           id="date" 
+           name="date" 
+           required
+           value="{{ date.today().strftime('%Y-%m-%d') }}"
+           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+    <div id="date-error" class="text-red-500 text-sm mt-1 hidden"></div>
+  </div>
+  
+  <div class="mb-6">
+    <label for="description" class="block text-gray-700 font-medium mb-2">Opis</label>
+    <textarea id="description" 
+              name="description" 
+              rows="3"
+              maxlength="200"
+              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+    <div class="text-gray-500 text-sm mt-1">Maksymalnie 200 znaków</div>
+    <div id="description-error" class="text-red-500 text-sm mt-1 hidden"></div>
+  </div>
+  
+  <button type="submit"
+          class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md transition duration-300">
+    Dodaj wydatek
+  </button>
+</form>
+
+<script>
+// Form validation
+document.addEventListener('DOMContentLoaded', function() {
+  const form = document.getElementById('expense-form');
+  const amountInput = document.getElementById('amount');
+  const categorySelect = document.getElementById('category_id');
+  const dateInput = document.getElementById('date');
+  const descriptionTextarea = document.getElementById('description');
+  
+  // Focus on amount field when page loads
+  amountInput.focus();
+  
+  // Validation functions
+  function validateAmount() {
+    const errorDiv = document.getElementById('amount-error');
+    if (!amountInput.value) {
+      showError(errorDiv, 'Kwota jest wymagana');
+      return false;
+    }
+    if (parseFloat(amountInput.value) <= 0) {
+      showError(errorDiv, 'Kwota musi być większa niż 0');
+      return false;
+    }
+    hideError(errorDiv);
+    return true;
+  }
+  
+  function validateCategory() {
+    const errorDiv = document.getElementById('category-error');
+    if (!categorySelect.value) {
+      showError(errorDiv, 'Kategoria jest wymagana');
+      return false;
+    }
+    hideError(errorDiv);
+    return true;
+  }
+  
+  function validateDate() {
+    const errorDiv = document.getElementById('date-error');
+    if (!dateInput.value) {
+      showError(errorDiv, 'Data jest wymagana');
+      return false;
+    }
+    hideError(errorDiv);
+    return true;
+  }
+  
+  function validateDescription() {
+    const errorDiv = document.getElementById('description-error');
+    if (descriptionTextarea.value.length > 200) {
+      showError(errorDiv, 'Opis nie może przekraczać 200 znaków');
+      return false;
+    }
+    hideError(errorDiv);
+    return true;
+  }
+  
+  function showError(element, message) {
+    element.textContent = message;
+    element.classList.remove('hidden');
+  }
+  
+  function hideError(element) {
+    element.classList.add('hidden');
+  }
+  
+  // Real-time validation
+  amountInput.addEventListener('blur', validateAmount);
+  categorySelect.addEventListener('change', validateCategory);
+  dateInput.addEventListener('blur', validateDate);
+  descriptionTextarea.addEventListener('input', validateDescription);
+  
+  // Form submission validation
+  form.addEventListener('htmx:validate', function(evt) {
+    const isAmountValid = validateAmount();
+    const isCategoryValid = validateCategory();
+    const isDateValid = validateDate();
+    const isDescriptionValid = validateDescription();
+    
+    if (!(isAmountValid && isCategoryValid && isDateValid && isDescriptionValid)) {
+      evt.preventDefault();
+    }
+  });
+  
+  // Handle form submission results
+  form.addEventListener('htmx:afterRequest', function(evt) {
+    const messagesDiv = document.getElementById('form-messages');
+    
+    if (evt.detail.successful) {
+      // Show success message
+      messagesDiv.className = 'mb-4 p-3 bg-green-100 text-green-700 rounded';
+      messagesDiv.textContent = 'Wydatek został dodany pomyślnie!';
+      messagesDiv.classList.remove('hidden');
+      
+      // Hide success message after 3 seconds
+      setTimeout(function() {
+        messagesDiv.classList.add('hidden');
+      }, 3000);
+      
+      // Reset form
+      form.reset();
+      amountInput.focus();
+      
+      // Clear any previous errors
+      document.querySelectorAll('[id$="-error"]').forEach(el => {
+        el.classList.add('hidden');
+      });
+    } else {
+      // Show error message
+      messagesDiv.className = 'mb-4 p-3 bg-red-100 text-red-700 rounded';
+      messagesDiv.textContent = 'Wystąpił błąd podczas dodawania wydatku. Spróbuj ponownie.';
+      messagesDiv.classList.remove('hidden');
+    }
+  });
+});
+</script>
