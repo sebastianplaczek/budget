@@ -1,8 +1,9 @@
-from fastapi import FastAPI, Request, Form
+from fastapi import FastAPI, Request, Form, Depends
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from src.database import Base
+from src.routes import expenses
 import os
 
 app = FastAPI(
@@ -16,6 +17,9 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 
 # Set up templates
 templates = Jinja2Templates(directory="templates")
+
+# Include routers
+app.include_router(expenses.router)
 
 # Health check endpoint
 @app.get("/health")
