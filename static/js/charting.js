@@ -1,4 +1,9 @@
-// Charting functionality for Budget Tracker
+// Charting functionality for Budget Tracker using Cytoscape.js and dagre
+
+// Register dagre layout if available
+if (typeof cytoscape !== 'undefined' && typeof dagre !== 'undefined') {
+    // Dagre is already included via separate script
+}
 
 // Chart data and functions
 function chartData() {
@@ -6,6 +11,8 @@ function chartData() {
         monthlyData: [],
         categoryData: [],
         isLoading: false,
+        monthlyChart: null,
+        categoryChart: null,
         
         async initCharts() {
             await this.loadChartData();
@@ -70,40 +77,82 @@ function chartData() {
                 return;
             }
             
-            // Create chart elements
-            const chartContainer = document.createElement('div');
-            chartContainer.className = 'flex items-end h-full space-x-2 mt-4';
+            // Prepare data for Cytoscape - create a node for each month
+            const elements = [];
             
-            // Find maximum value for scaling
+            // Find max value for scaling
             const maxValue = Math.max(...this.monthlyData.map(item => item.total));
             
-            this.monthlyData.forEach(item => {
-                const barContainer = document.createElement('div');
-                barContainer.className = 'flex flex-col items-center flex-1';
+            // Create nodes for each month with connections to show trend
+            this.monthlyData.forEach((item, index) => {
+                elements.push({
+                    data: { 
+                        id: `month-${index}`, 
+                        label: `${item.month}/${item.year.slice(2)}\n${item.total.toFixed(2)} zł`,
+                        amount: item.total,
+                        month: item.month,
+                        year: item.year
+                    },
+                    position: { 
+                        x: index * 150, 
+                        y: 300 - (maxValue > 0 ? (item.total / maxValue) * 200 : 0)
+                    }
+                });
                 
-                // Amount label
-                const amountLabel = document.createElement('div');
-                amountLabel.className = 'text-xs text-gray-600 mb-1';
-                amountLabel.textContent = `${item.total.toFixed(2)} zł`;
-                
-                // Bar
-                const bar = document.createElement('div');
-                bar.className = 'w-full bg-blue-500 rounded-t';
-                const heightPercent = maxValue > 0 ? (item.total / maxValue) * 100 : 0;
-                bar.style.height = `${Math.max(heightPercent, 5)}%`; // Minimum 5% height
-                
-                // Month label
-                const monthLabel = document.createElement('div');
-                monthLabel.className = 'text-xs text-gray-600 mt-1';
-                monthLabel.textContent = `${item.month}/${item.year}`;
-                
-                barContainer.appendChild(amountLabel);
-                barContainer.appendChild(bar);
-                barContainer.appendChild(monthLabel);
-                chartContainer.appendChild(barContainer);
+                // Add connection to next month if exists
+                if (index < this.monthlyData.length - 1) {
+                    elements.push({
+                        data: { 
+                            id: `edge-${index}`, 
+                            source: `month-${index}`, 
+                            target: `month-${index + 1}`
+                        }
+                    });
+                }
             });
             
-            container.appendChild(chartContainer);
+            // Destroy previous chart if exists
+            if (this.monthlyChart) {
+                this.monthlyChart.destroy();
+            }
+            
+            // Initialize Cytoscape for monthly trend chart
+            this.monthlyChart = cytoscape({
+                container: container,
+                elements: elements,
+                style: [
+                    {
+                        selector: 'node',
+                        style: {
+                            'background-color': '#3B82F6',
+                            'label': 'data(label)',
+                            'color': '#000',
+                            'text-valign': 'bottom',
+                            'text-halign': 'center',
+                            'text-wrap': 'wrap',
+                            'width': '60px',
+                            'height': '40px',
+                            'font-size': '12px'
+                        }
+                    },
+                    {
+                        selector: 'edge',
+                        style: {
+                            'width': 3,
+                            'line-color': '#9DBAF2',
+                            'target-arrow-color': '#9DBAF2',
+                            'target-arrow-shape': 'triangle',
+                            'curve-style': 'bezier'
+                        }
+                    }
+                ],
+                layout: {
+                    name: 'preset'
+                },
+                userPanningEnabled: true,
+                boxSelectionEnabled: false,
+                selectionType: 'single'
+            });
         },
         
         renderCategoryChart() {
@@ -117,47 +166,101 @@ function chartData() {
                 return;
             }
             
-            // Create chart elements
-            const chartContainer = document.createElement('div');
-            chartContainer.className = 'space-y-3';
+            // Prepare data for Cytoscape - create a pie chart-like structure
+            const elements = [];
             
-            this.categoryData.forEach(item => {
-                const row = document.createElement('div');
-                row.className = 'flex items-center';
-                
-                // Category name
-                const categoryName = document.createElement('div');
-                categoryName.className = 'w-32 text-sm font-medium text-gray-700 truncate';
-                categoryName.textContent = item.category;
-                
-                // Progress bar container
-                const progressContainer = document.createElement('div');
-                progressContainer.className = 'flex-1 ml-2';
-                
-                const progressBarOuter = document.createElement('div');
-                progressBarOuter.className = 'h-4 bg-gray-200 rounded-full overflow-hidden';
-                
-                const progressBarInner = document.createElement('div');
-                progressBarInner.className = 'h-full rounded-full';
-                progressBarInner.style.width = `${item.percentage}%`;
-                progressBarInner.style.backgroundColor = item.color || '#3B82F6'; // Default blue
-                
-                progressBarOuter.appendChild(progressBarInner);
-                
-                // Percentage label
-                const percentageLabel = document.createElement('div');
-                percentageLabel.className = 'w-16 text-right text-sm text-gray-600';
-                percentageLabel.textContent = `${item.percentage.toFixed(1)}%`;
-                
-                progressContainer.appendChild(progressBarOuter);
-                
-                row.appendChild(categoryName);
-                row.appendChild(progressContainer);
-                row.appendChild(percentageLabel);
-                chartContainer.appendChild(row);
+            // Create a central node
+            elements.push({
+                data: { id: 'center', label: 'Wydatki' },
+                position: { x: 300, y: 200 }
             });
             
-            container.appendChild(chartContainer);
+            // Create nodes for each category arranged in a circle
+            const centerX = 300;
+            const centerY = 200;
+            const radius = 120;
+            
+            this.categoryData.forEach((item, index) => {
+                // Position in circle
+                const angle = (index / this.categoryData.length) * 2 * Math.PI;
+                const x = centerX + radius * Math.cos(angle);
+                const y = centerY + radius * Math.sin(angle);
+                
+                elements.push({
+                    data: { 
+                        id: `category-${index}`, 
+                        label: `${item.category}\n${item.percentage}%`,
+                        color: item.color || '#CCCCCC',
+                        amount: item.amount,
+                        percentage: item.percentage
+                    },
+                    position: { x: x, y: y }
+                });
+                
+                // Connect to center
+                elements.push({
+                    data: { 
+                        id: `connection-${index}`, 
+                        source: 'center', 
+                        target: `category-${index}`,
+                        color: item.color || '#CCCCCC'
+                    }
+                });
+            });
+            
+            // Destroy previous chart if exists
+            if (this.categoryChart) {
+                this.categoryChart.destroy();
+            }
+            
+            // Initialize Cytoscape for category breakdown chart
+            this.categoryChart = cytoscape({
+                container: container,
+                elements: elements,
+                style: [
+                    {
+                        selector: 'node[id = "center"]',
+                        style: {
+                            'background-color': '#E5E7EB',
+                            'label': 'data(label)',
+                            'color': '#000',
+                            'text-valign': 'center',
+                            'text-halign': 'center',
+                            'width': '50px',
+                            'height': '50px'
+                        }
+                    },
+                    {
+                        selector: 'node[id != "center"]',
+                        style: {
+                            'background-color': 'data(color)',
+                            'label': 'data(label)',
+                            'color': '#fff',
+                            'text-valign': 'center',
+                            'text-halign': 'center',
+                            'text-wrap': 'wrap',
+                            'font-size': '10px',
+                            'width': 'data(percentage)',
+                            'height': 'data(percentage)'
+                        }
+                    },
+                    {
+                        selector: 'edge',
+                        style: {
+                            'line-color': 'data(color)',
+                            'target-arrow-color': 'data(color)',
+                            'target-arrow-shape': 'none',
+                            'curve-style': 'bezier',
+                            'width': 2
+                        }
+                    }
+                ],
+                layout: {
+                    name: 'preset'
+                },
+                userPanningEnabled: false,
+                boxSelectionEnabled: false
+            });
         },
         
         async refreshCharts() {
@@ -170,22 +273,19 @@ function chartData() {
 
 // HTMX event listeners for chart updates
 document.addEventListener('DOMContentLoaded', function() {
-    // Initialize charts when the page loads
-    if (typeof chartData !== 'undefined') {
-        // Set up HTMX event listener for refreshing charts after expense operations
-        document.body.addEventListener('htmx:afterOnLoad', function(evt) {
-            // Refresh charts after expense operations
-            if (evt.detail.pathInfo && evt.detail.pathInfo.requestPath && 
-                (evt.detail.pathInfo.requestPath.includes('/expenses') || 
-                 evt.detail.pathInfo.requestPath.includes('/analytics'))) {
-                // Add a small delay to ensure database is updated
-                setTimeout(() => {
-                    const chartComponent = document.querySelector('#charts-container');
-                    if (chartComponent && chartComponent.__x) {
-                        chartComponent.__x.$data.refreshCharts();
-                    }
-                }, 500);
-            }
-        });
-    }
+    // Set up HTMX event listener for refreshing charts after expense operations
+    document.body.addEventListener('htmx:afterOnLoad', function(evt) {
+        // Refresh charts after expense operations
+        if (evt.detail.pathInfo && evt.detail.pathInfo.requestPath && 
+            (evt.detail.pathInfo.requestPath.includes('/expenses') || 
+             evt.detail.pathInfo.requestPath.includes('/analytics'))) {
+            // Add a small delay to ensure database is updated
+            setTimeout(() => {
+                const chartComponent = document.querySelector('#charts-container');
+                if (chartComponent && chartComponent.__x && chartComponent.__x.$data) {
+                    chartComponent.__x.$data.refreshCharts();
+                }
+            }, 500);
+        }
+    });
 });
