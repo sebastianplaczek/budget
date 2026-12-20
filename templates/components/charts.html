@@ -1,0 +1,32 @@
+<!-- Charts Component -->
+<div id="charts-container" x-data="chartData()" x-init="initCharts()" class="w-full">
+    <!-- Loading indicator -->
+    <div id="charts-loading" class="hidden flex justify-center items-center h-64">
+        <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+    </div>
+    
+    <!-- Error message -->
+    <div id="charts-error" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
+        <strong class="font-bold">Błąd! </strong>
+        <span class="block sm:inline">Nie udało się załadować danych wykresów.</span>
+    </div>
+    
+    <!-- Charts content -->
+    <div id="charts-content">
+        <!-- Monthly Summary Chart -->
+        <div class="mb-8">
+            <h3 class="text-xl font-semibold mb-4 text-gray-800">Podsumowanie miesięczne</h3>
+            <div id="monthly-chart-container" class="h-64 md:h-80">
+                <div id="monthly-chart" class="w-full h-full"></div>
+            </div>
+        </div>
+        
+        <!-- Category Breakdown Chart -->
+        <div>
+            <h3 class="text-xl font-semibold mb-4 text-gray-800">Podział kategorii</h3>
+            <div id="category-chart-container" class="h-64 md:h-80">
+                <div id="category-chart" class="w-full h-full"></div>
+            </div>
+        </div>
+    </div>
+</div>
