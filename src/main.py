@@ -3,7 +3,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from src.database import Base, engine, AsyncSessionLocal
-from src.routes import expenses, categories
+from src.routes import expenses, categories, analytics
 from src.models.category import Category
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -59,6 +59,7 @@ templates = Jinja2Templates(directory="templates")
 # Include routers
 app.include_router(expenses.router)
 app.include_router(categories.router)
+app.include_router(analytics.router)
 
 # Health check endpoint
 @app.get("/health")
