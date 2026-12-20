@@ -15,6 +15,12 @@ def test_read_root():
     assert "Budget Tracker" in response.text
 
 def test_create_expense():
-    response = client.post("/expenses")
+    response = client.post("/expenses", data={
+        "amount": 100.0,
+        "category_id": 1,
+        "date": "2023-01-01",
+        "description": "Test expense"
+    })
     assert response.status_code == 200
-    assert response.json() == {"message": "Expense created successfully"}
+    # Check that the response contains the expected HTML content
+    assert "$100.00" in response.text

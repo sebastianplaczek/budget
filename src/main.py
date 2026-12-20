@@ -1,7 +1,8 @@
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Form
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from src.database import Base
 import os
 
 app = FastAPI(
@@ -26,10 +27,28 @@ def health_check():
 async def read_root(request: Request):
     return templates.TemplateResponse("index.html", {"request": request})
 
-# API route to create expenses (placeholder)
-@app.post("/expenses")
-async def create_expense():
-    return {"message": "Expense created successfully"}
+# API route to create expenses with HTMX support
+@app.post("/expenses", response_class=HTMLResponse)
+async def create_expense(
+    request: Request,
+    amount: float = Form(...),
+    category_id: int = Form(...),
+    date: str = Form(...),
+    description: str = Form("")
+):
+    # For now, just return a simple HTML fragment to demonstrate HTMX functionality
+    # In a real implementation, this would save to the database and return actual expense data
+    html_content = f"""
+    <div class="border-b border-gray-200 py-2">
+        <div class="flex justify-between">
+            <span class="font-medium">${amount:.2f}</span>
+            <span class="text-gray-600">Category {category_id}</span>
+            <span class="text-gray-600">{date}</span>
+        </div>
+        <p class="text-gray-700 mt-1">{description}</p>
+    </div>
+    """
+    return HTMLResponse(content=html_content)
 
 if __name__ == "__main__":
     import uvicorn
