@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Budget Tracker{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto bg-white rounded-lg shadow-md p-8 mt-12">
+    <h2 class="text-2xl font-bold text-center text-gray-800 mb-6">Login to Budget Tracker</h2>
+    
+    <form hx-post="/login" hx-target="#login-error" hx-swap="innerHTML">
+        <div class="mb-4">
+            <label class="block text-gray-700 text-sm font-bold mb-2" for="username">
+                Username
+            </label>
+            <input class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" 
+                   id="username" type="text" placeholder="Username" name="username" required>
+        </div>
+        <div class="mb-6">
+            <label class="block text-gray-700 text-sm font-bold mb-2" for="password">
+                Password
+            </label>
+            <input class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" 
+                   id="password" type="password" placeholder="******************" name="password" required>
+        </div>
+        <div id="login-error" class="mb-4 text-red-500 text-sm h-6">
+            <!-- Error messages will appear here -->
+        </div>
+        <div class="flex items-center justify-between">
+            <button class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline" 
+                    type="submit">
+                Sign In
+            </button>
+        </div>
+    </form>
+    
+    <div class="mt-6 text-center text-sm text-gray-600">
+        <p>Demo credentials: admin / password</p>
+    </div>
+</div>
+{% endblock %}
