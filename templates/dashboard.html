@@ -113,6 +113,9 @@
                 </div>
             </div>
         </div>
+        
+        <!-- Category Manager Component -->
+        {% include 'components/category_manager.html' %}
     </div>
 </div>
 
@@ -126,8 +129,24 @@ document.addEventListener('DOMContentLoaded', function() {
 document.body.addEventListener('htmx:afterOnLoad', function(evt) {
     // Reset form after successful submission
     if (evt.detail.xhr.status === 200) {
-        document.getElementById('expense-form').reset();
-        document.getElementById('amount').focus();
+        // Check if it's the expense form or category form
+        const formId = evt.detail.requestConfig.triggeringEvent.target.id;
+        if (formId === 'expense-form') {
+            document.getElementById('expense-form').reset();
+            document.getElementById('amount').focus();
+        } else if (formId === 'category-form' || formId === 'edit-category-form') {
+            // Reset category form
+            document.getElementById(formId).reset();
+        }
+    }
+});
+
+// Close modals when clicking outside
+document.addEventListener('click', function(e) {
+    // Close category edit modal
+    const categoryModal = document.getElementById('category-edit-modal');
+    if (categoryModal && e.target === categoryModal) {
+        categoryModal.classList.add('hidden');
     }
 });
 </script>
