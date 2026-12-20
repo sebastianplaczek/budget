@@ -74,56 +74,7 @@
         <div class="bg-white rounded-lg shadow-md p-6">
             <h2 class="text-2xl font-bold mb-6 text-gray-800">Analiza wydatków</h2>
             
-            <!-- Monthly Summary Chart -->
-            <div class="mb-8">
-                <h3 class="text-xl font-semibold mb-4 text-gray-800">Podsumowanie miesięczne</h3>
-                <div class="h-64" id="monthly-chart">
-                    <!-- Chart will be rendered here -->
-                    <div class="flex items-end h-48 space-x-2 mt-4">
-                        <div class="flex-1 bg-blue-200 rounded-t text-center text-xs py-1">Sty</div>
-                        <div class="flex-1 bg-blue-300 rounded-t text-center text-xs py-1">Lut</div>
-                        <div class="flex-1 bg-blue-400 rounded-t text-center text-xs py-1">Mar</div>
-                        <div class="flex-1 bg-blue-500 rounded-t text-center text-xs py-1">Kwi</div>
-                        <div class="flex-1 bg-blue-600 rounded-t text-center text-xs py-1 text-white">Maj</div>
-                        <div class="flex-1 bg-blue-700 rounded-t text-center text-xs py-1 text-white">Cze</div>
-                    </div>
-                    <div class="flex items-end h-48 space-x-2 mt-4">
-                        <div class="flex-1 bg-green-200 rounded-t text-center text-xs py-1">Sty</div>
-                        <div class="flex-1 bg-green-300 rounded-t text-center text-xs py-1">Lut</div>
-                        <div class="flex-1 bg-green-400 rounded-t text-center text-xs py-1">Mar</div>
-                        <div class="flex-1 bg-green-500 rounded-t text-center text-xs py-1">Kwi</div>
-                        <div class="flex-1 bg-green-600 rounded-t text-center text-xs py-1 text-white">Maj</div>
-                        <div class="flex-1 bg-green-700 rounded-t text-center text-xs py-1 text-white">Cze</div>
-                    </div>
-                </div>
-                <p class="text-gray-600 text-sm mt-2">Wydatki vs Dochody (przykładowe dane)</p>
-            </div>
-            
-            <!-- Category Breakdown Chart -->
-            <div>
-                <h3 class="text-xl font-semibold mb-4 text-gray-800">Podział kategorii</h3>
-                <div class="h-64" id="category-chart">
-                    <!-- Chart will be rendered here -->
-                    <div class="grid grid-cols-3 gap-4">
-                        <div class="text-center">
-                            <div class="w-16 h-16 bg-red-500 rounded-full mx-auto mb-2"></div>
-                            <div class="text-sm font-medium">Żywność</div>
-                            <div class="text-xs text-gray-500">40%</div>
-                        </div>
-                        <div class="text-center">
-                            <div class="w-16 h-16 bg-blue-500 rounded-full mx-auto mb-2"></div>
-                            <div class="text-sm font-medium">Transport</div>
-                            <div class="text-xs text-gray-500">25%</div>
-                        </div>
-                        <div class="text-center">
-                            <div class="w-16 h-16 bg-green-500 rounded-full mx-auto mb-2"></div>
-                            <div class="text-sm font-medium">Rozrywka</div>
-                            <div class="text-xs text-gray-500">20%</div>
-                        </div>
-                    </div>
-                </div>
-                <p class="text-gray-600 text-sm mt-2">Procentowy podział wydatków</p>
-            </div>
+            {% include "components/charts.html" %}
         </div>
     </div>
 </div>
