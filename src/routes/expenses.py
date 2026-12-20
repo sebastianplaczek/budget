@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Form, status
+from fastapi.responses import HTMLResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import update, delete
@@ -8,6 +9,7 @@ from src.models.expense import Expense
 from src.models.category import Category
 from src.schemas.expense import ExpenseCreate, ExpenseUpdate, ExpenseInDB
 import logging
+from datetime import datetime
 
 router = APIRouter(prefix="/expenses", tags=["expenses"])
 
@@ -231,3 +233,55 @@ async def delete_expense(expense_id: int, db: AsyncSession = Depends(get_db)):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to delete expense"
         )
+
+
+# HTMX endpoint for creating expenses
+@router.post("/create-htmx", response_class=HTMLResponse)
+async def create_expense_htmx(
+    amount: float = Form(...),
+    category_id: int = Form(...),
+    date: str = Form(...),
+    description: str = Form(""),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Create a new expense via HTMX form submission and return HTML fragment.
+    """
+    try:
+        # Create new expense
+        expense = Expense(
+            amount=amount,
+            category_id=category_id,
+            date=date,
+            description=description,
+            created_at=datetime.now()
+        )
+        
+        # Save to database
+        db.add(expense)
+        await db.commit()
+        await db.refresh(expense)
+        
+        # Get category name for display
+        stmt = select(Category).where(Category.id == category_id)
+        result = await db.execute(stmt)
+        category = result.scalar_one_or_none()
+        category_name = category.name if category else "Nieznana"
+        
+        # Return HTML fragment for the new expense
+        html_content = f"""
+        <div class="border-b border-gray-200 py-3">
+            <div class="flex justify-between">
+                <span class="font-medium">{amount:.2f} zł</span>
+                <span class="text-gray-600">{category_name}</span>
+                <span class="text-gray-600">{date}</span>
+            </div>
+            {f'<p class="text-gray-700 mt-1">{description}</p>' if description else ''}
+        </div>
+        """
+        return HTMLResponse(content=html_content)
+        
+    except Exception as e:
+        await db.rollback()
+        logger.error(f"Error creating expense via HTMX: {str(e)}")
+        return HTMLResponse(content=f"<div class='text-red-500'>Błąd podczas dodawania wydatku: {str(e)}</div>")

@@ -1,9 +1,10 @@
 from fastapi import FastAPI, Request, Form, Depends
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from src.database import Base, engine, AsyncSessionLocal
 from src.routes import expenses, categories, analytics
+from src.routes.pages import router as pages_router
 from src.models.category import Category
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -60,39 +61,19 @@ templates = Jinja2Templates(directory="templates")
 app.include_router(expenses.router)
 app.include_router(categories.router)
 app.include_router(analytics.router)
+app.include_router(pages_router)
 
 # Health check endpoint
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
 
-# Serve the main page
+# Serve the main page - redirect to dashboard
 @app.get("/", response_class=HTMLResponse)
 async def read_root(request: Request):
-    return templates.TemplateResponse("index.html", {"request": request})
+    return RedirectResponse(url="/dashboard")
 
-# API route to create expenses with HTMX support
-@app.post("/expenses", response_class=HTMLResponse)
-async def create_expense(
-    request: Request,
-    amount: float = Form(...),
-    category_id: int = Form(...),
-    date: str = Form(...),
-    description: str = Form("")
-):
-    # For now, just return a simple HTML fragment to demonstrate HTMX functionality
-    # In a real implementation, this would save to the database and return actual expense data
-    html_content = f"""
-    <div class="border-b border-gray-200 py-2">
-        <div class="flex justify-between">
-            <span class="font-medium">${amount:.2f}</span>
-            <span class="text-gray-600">Category {category_id}</span>
-            <span class="text-gray-600">{date}</span>
-        </div>
-        <p class="text-gray-700 mt-1">{description}</p>
-    </div>
-    """
-    return HTMLResponse(content=html_content)
+
 
 if __name__ == "__main__":
     import uvicorn

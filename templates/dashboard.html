@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Budget Tracker{% endblock %}
+
+{% block content %}
+<div class="container mx-auto p-4">
+    <!-- Two-column layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Left column: Expense Entry Form -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-2xl font-bold mb-6 text-gray-800">Dodaj wydatek</h2>
+            
+            <!-- Expense Form -->
+            <form id="expense-form" hx-post="/expenses/create-htmx" hx-target="#recent-expenses" hx-swap="afterbegin" hx-reset="true">
+                <div class="mb-4">
+                    <label for="amount" class="block text-gray-700 font-medium mb-2">Kwota *</label>
+                    <input type="number" step="0.01" id="amount" name="amount" required
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                
+                <div class="mb-4">
+                    <label for="category_id" class="block text-gray-700 font-medium mb-2">Kategoria *</label>
+                    <select id="category_id" name="category_id" required
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">-- Wybierz kategorię --</option>
+                        {% for category in categories %}
+                        <option value="{{ category.id }}">{{ category.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="mb-4">
+                    <label for="date" class="block text-gray-700 font-medium mb-2">Data *</label>
+                    <input type="date" id="date" name="date" required value="{{ date.today().strftime('%Y-%m-%d') }}"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                
+                <div class="mb-6">
+                    <label for="description" class="block text-gray-700 font-medium mb-2">Opis</label>
+                    <textarea id="description" name="description" rows="3"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+                
+                <button type="submit"
+                    class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md transition duration-300">
+                    Dodaj wydatek
+                </button>
+            </form>
+            
+            <!-- Recent Expenses -->
+            <div class="mt-8">
+                <h3 class="text-xl font-semibold mb-4 text-gray-800">Ostatnie wydatki</h3>
+                <div id="recent-expenses">
+                    {% for expense in expenses %}
+                    <div class="border-b border-gray-200 py-3">
+                        <div class="flex justify-between">
+                            <span class="font-medium">{{ "%.2f"|format(expense.amount) }} zł</span>
+                            <span class="text-gray-600">
+                                {% for category in categories %}
+                                    {% if category.id == expense.category_id %}{{ category.name }}{% endif %}
+                                {% endfor %}
+                            </span>
+                            <span class="text-gray-600">{{ expense.date.strftime('%Y-%m-%d') }}</span>
+                        </div>
+                        {% if expense.description %}
+                        <p class="text-gray-700 mt-1">{{ expense.description }}</p>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Right column: Analytics Charts -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-2xl font-bold mb-6 text-gray-800">Analiza wydatków</h2>
+            
+            <!-- Monthly Summary Chart -->
+            <div class="mb-8">
+                <h3 class="text-xl font-semibold mb-4 text-gray-800">Podsumowanie miesięczne</h3>
+                <div class="h-64" id="monthly-chart">
+                    <!-- Chart will be rendered here -->
+                    <div class="flex items-end h-48 space-x-2 mt-4">
+                        {% for month_data in monthly_summary %}
+                        <div class="flex flex-col items-center flex-1">
+                            <div class="text-xs text-gray-600 mb-1">{{ "%.0f"|format(month_data.total) }} zł</div>
+                            <div class="w-full bg-blue-500 rounded-t" 
+                                 style="height: {{ (month_data.total / monthly_summary|map(attribute='total')|max * 100)|int }}px;">
+                            </div>
+                            <div class="text-xs text-gray-600 mt-1">{{ month_data.month }}/{{ month_data.year }}</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Category Breakdown -->
+            <div>
+                <h3 class="text-xl font-semibold mb-4 text-gray-800">Podział kategorii</h3>
+                <div class="space-y-3">
+                    {% for category_data in category_breakdown %}
+                    <div class="flex items-center">
+                        <div class="w-32 text-sm font-medium text-gray-700">{{ category_data.name }}</div>
+                        <div class="flex-1 ml-2">
+                            <div class="h-4 bg-gray-200 rounded-full overflow-hidden">
+                                <div class="h-full bg-blue-500 rounded-full" 
+                                     style="width: {{ category_data.percentage }}%"></div>
+                            </div>
+                        </div>
+                        <div class="w-16 text-right text-sm text-gray-600">{{ "%.1f"|format(category_data.percentage) }}%</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Focus on amount field when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('amount').focus();
+});
+
+// Handle form submission success
+document.body.addEventListener('htmx:afterOnLoad', function(evt) {
+    // Reset form after successful submission
+    if (evt.detail.xhr.status === 200) {
+        document.getElementById('expense-form').reset();
+        document.getElementById('amount').focus();
+    }
+});
+</script>
+{% endblock %}
