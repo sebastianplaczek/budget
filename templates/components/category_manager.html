@@ -79,6 +79,20 @@ document.addEventListener('click', function(e) {
 document.body.addEventListener('htmx:afterOnLoad', function(evt) {
     if (evt.detail.xhr.status === 200) {
         document.getElementById('category-name').focus();
+        // Update category dropdown in expense form
+        updateExpenseFormCategories();
+    }
+});
+
+// Also update categories after successful form submissions
+document.body.addEventListener('htmx:afterRequest', function(evt) {
+    // Check if the request was successful and related to categories
+    if (evt.detail.successful && (
+        evt.detail.requestConfig.path.startsWith('/categories/') ||
+        evt.detail.requestConfig.elt.id === 'category-form'
+    )) {
+        // Update category dropdown in expense form
+        updateExpenseFormCategories();
     }
 });
 
@@ -94,4 +108,35 @@ document.body.addEventListener('htmx:responseError', function(evt) {
         alert("Wystąpił nieoczekiwany błąd");
     }
 });
+
+// Function to update category dropdown in expense form
+function updateExpenseFormCategories() {
+    // Fetch updated categories and update the dropdown
+    fetch('/categories/')
+        .then(response => response.json())
+        .then(categories => {
+            const categorySelect = document.getElementById('category_id');
+            if (categorySelect) {
+                // Save the currently selected value
+                const currentValue = categorySelect.value;
+                
+                // Clear existing options except the first one
+                while (categorySelect.options.length > 1) {
+                    categorySelect.remove(1);
+                }
+                
+                // Add updated categories
+                categories.forEach(category => {
+                    const option = document.createElement('option');
+                    option.value = category.id;
+                    option.text = category.name;
+                    categorySelect.appendChild(option);
+                });
+                
+                // Restore the previously selected value if it still exists
+                categorySelect.value = currentValue;
+            }
+        })
+        .catch(error => console.error('Error updating categories:', error));
+}
 </script>
