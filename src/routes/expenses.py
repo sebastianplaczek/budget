@@ -10,6 +10,7 @@ from src.database import get_db
 from src.models.expense import Expense
 from src.models.category import Category
 from src.schemas.expense import ExpenseCreate, ExpenseUpdate
+from src.auth import get_current_user_dependency
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +22,8 @@ async def get_expenses(
     skip: int = 0, 
     limit: int = 100, 
     category_id: Optional[int] = None,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    user: bool = Depends(get_current_user_dependency)
 ):
     """Get all expenses with optional filtering by category."""
     try:
@@ -48,7 +50,7 @@ async def get_expenses(
 
 
 @router.post("/", response_model=dict, status_code=status.HTTP_201_CREATED)
-async def create_expense(expense: ExpenseCreate, db: AsyncSession = Depends(get_db)):
+async def create_expense(expense: ExpenseCreate, db: AsyncSession = Depends(get_db), user: bool = Depends(get_current_user_dependency)):
     """Create a new expense."""
     try:
         db_expense = Expense(**expense.dict())
@@ -70,7 +72,7 @@ async def create_expense(expense: ExpenseCreate, db: AsyncSession = Depends(get_
 
 
 @router.get("/{expense_id}", response_model=dict)
-async def get_expense(expense_id: int, db: AsyncSession = Depends(get_db)):
+async def get_expense(expense_id: int, db: AsyncSession = Depends(get_db), user: bool = Depends(get_current_user_dependency)):
     """Get a specific expense by ID."""
     try:
         stmt = select(Expense).where(Expense.id == expense_id)
@@ -98,7 +100,7 @@ async def get_expense(expense_id: int, db: AsyncSession = Depends(get_db)):
 
 
 @router.put("/{expense_id}", response_model=dict)
-async def update_expense(expense_id: int, expense_update: ExpenseUpdate, db: AsyncSession = Depends(get_db)):
+async def update_expense(expense_id: int, expense_update: ExpenseUpdate, db: AsyncSession = Depends(get_db), user: bool = Depends(get_current_user_dependency)):
     """Update an existing expense."""
     try:
         stmt = select(Expense).where(Expense.id == expense_id)
@@ -134,7 +136,7 @@ async def update_expense(expense_id: int, expense_update: ExpenseUpdate, db: Asy
 
 
 @router.delete("/{expense_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_expense(expense_id: int, db: AsyncSession = Depends(get_db)):
+async def delete_expense(expense_id: int, db: AsyncSession = Depends(get_db), user: bool = Depends(get_current_user_dependency)):
     """Delete an expense."""
     try:
         stmt = select(Expense).where(Expense.id == expense_id)

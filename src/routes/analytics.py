@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List, Dict, Any, Optional
 from src.database import get_db
 from src.services.analytics import AnalyticsService
+from src.auth import get_current_user_dependency
 import logging
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
@@ -13,7 +14,8 @@ logger = logging.getLogger(__name__)
 @router.get("/monthly-summary", response_model=List[Dict[str, Any]])
 async def get_monthly_summary(
     user_id: Optional[int] = None,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    user: bool = Depends(get_current_user_dependency)
 ):
     """
     Get monthly expense summaries aggregated by month.
@@ -36,7 +38,8 @@ async def get_monthly_summary(
 @router.get("/category-breakdown", response_model=List[Dict[str, Any]])
 async def get_category_breakdown(
     user_id: Optional[int] = None,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    user: bool = Depends(get_current_user_dependency)
 ):
     """
     Get percentage distribution of spending by category.
