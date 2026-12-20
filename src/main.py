@@ -2,14 +2,52 @@ from fastapi import FastAPI, Request, Form, Depends
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from src.database import Base
-from src.routes import expenses
+from src.database import Base, engine, AsyncSessionLocal
+from src.routes import expenses, categories
+from src.models.category import Category
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
+from contextlib import asynccontextmanager
 import os
+
+PREDEFINED_CATEGORIES = [
+    {"name": "żywność", "color": "#FF6384"},
+    {"name": "transport", "color": "#36A2EB"},
+    {"name": "rozrywka", "color": "#FFCE56"},
+]
+
+async def seed_categories(db: AsyncSession):
+    """Seed predefined categories if they don't exist."""
+    for cat_data in PREDEFINED_CATEGORIES:
+        # Check if category already exists
+        stmt = select(Category).where(Category.name == cat_data["name"])
+        result = await db.execute(stmt)
+        existing_category = result.scalar_one_or_none()
+        
+        if not existing_category:
+            db_category = Category(**cat_data)
+            db.add(db_category)
+    
+    await db.commit()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup: Create tables and seed categories
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    
+    # Seed predefined categories
+    async with AsyncSessionLocal() as db:
+        await seed_categories(db)
+    
+    yield
+    # Shutdown: Nothing to do here
 
 app = FastAPI(
     title="Budget Tracker",
     description="Personal budget management application",
-    version="0.1.0"
+    version="0.1.0",
+    lifespan=lifespan
 )
 
 # Mount static files
@@ -20,6 +58,7 @@ templates = Jinja2Templates(directory="templates")
 
 # Include routers
 app.include_router(expenses.router)
+app.include_router(categories.router)
 
 # Health check endpoint
 @app.get("/health")
